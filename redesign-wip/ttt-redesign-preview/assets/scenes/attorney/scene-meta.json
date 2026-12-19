@@ -1,0 +1,96 @@
+{
+  "id": "attorney",
+  "width": 2560,
+  "height": 1500,
+  "safeBox": {
+    "uMin": 0.04,
+    "uMax": 0.96,
+    "vMin": 0.04,
+    "vMax": 0.96
+  },
+  "leftPane": {
+    "logicalWidth": 520,
+    "logicalHeight": 730,
+    "corners": [
+      [
+        0.24694,
+        0.237441
+      ],
+      [
+        0.477532,
+        0.237441
+      ],
+      [
+        0.475456,
+        0.79129
+      ],
+      [
+        0.223562,
+        0.79129
+      ]
+    ]
+  },
+  "rightPane": {
+    "logicalWidth": 520,
+    "logicalHeight": 730,
+    "corners": [
+      [
+        0.523779,
+        0.232897
+      ],
+      [
+        0.755623,
+        0.232897
+      ],
+      [
+        0.779378,
+        0.78961
+      ],
+      [
+        0.525989,
+        0.78961
+      ]
+    ]
+  },
+  "tools": {
+    "exec-pencil": {
+      "sprite": "/assets/scenes/attorney/tool-exec-pencil.webp?v=1",
+      "tipU": 0.184156,
+      "tipV": 0.778069,
+      "tailU": 0.196367,
+      "tailV": 0.424437,
+      "angleDeg": 3.37,
+      "lengthPx": 531.37,
+      "spriteW": 120,
+      "spriteH": 760,
+      "tipAnchorX": 0.5,
+      "tipAnchorY": 0.96
+    },
+    "fountain-pen": {
+      "sprite": "/assets/scenes/attorney/tool-fountain-pen.webp?v=1",
+      "tipU": 0.867225,
+      "tipV": 0.798287,
+      "tailU": 0.841179,
+      "tailV": 0.488333,
+      "angleDeg": -8.16,
+      "lengthPx": 469.69,
+      "spriteW": 120,
+      "spriteH": 720,
+      "tipAnchorX": 0.5,
+      "tipAnchorY": 0.96
+    },
+    "burgundy-pen": {
+      "sprite": "/assets/scenes/attorney/tool-burgundy-pen.webp?v=1",
+      "tipU": 0.897176,
+      "tipV": 0.798287,
+      "tailU": 0.869714,
+      "tailV": 0.488333,
+      "angleDeg": -8.6,
+      "lengthPx": 470.22,
+      "spriteW": 120,
+      "spriteH": 720,
+      "tipAnchorX": 0.5,
+      "tipAnchorY": 0.96
+    }
+  }
+}
