@@ -1,0 +1,72 @@
+{
+  "id": "tablet",
+  "width": 2560,
+  "height": 1500,
+  "safeBox": {
+    "uMin": 0.03,
+    "uMax": 0.97,
+    "vMin": 0.03,
+    "vMax": 0.97
+  },
+  "leftPane": {
+    "logicalWidth": 440,
+    "logicalHeight": 680,
+    "corners": [
+      [
+        0.277784,
+        0.254955
+      ],
+      [
+        0.479523,
+        0.254955
+      ],
+      [
+        0.477641,
+        0.790998
+      ],
+      [
+        0.257366,
+        0.790998
+      ]
+    ]
+  },
+  "rightPane": {
+    "logicalWidth": 520,
+    "logicalHeight": 680,
+    "corners": [
+      [
+        0.482556,
+        0.254955
+      ],
+      [
+        0.722216,
+        0.254955
+      ],
+      [
+        0.742634,
+        0.790998
+      ],
+      [
+        0.480954,
+        0.790998
+      ]
+    ]
+  },
+  "tools": {
+    "stylus": {
+      "sprite": "/assets/scenes/tablet/tool-gouache-stylus.webp?v=2",
+      "tipU": 0.786461,
+      "tipV": 0.776602,
+      "tailU": 0.766911,
+      "tailV": 0.342857,
+      "angleDeg": -4.4,
+      "lengthPx": 652.54,
+      "spriteW": 120,
+      "spriteH": 720,
+      "displayW": 117.93,
+      "displayH": 707.57,
+      "tipAnchorX": 0.5,
+      "tipAnchorY": 0.96
+    }
+  }
+}
