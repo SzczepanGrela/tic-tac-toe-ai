@@ -27,7 +27,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/AtkinsonHyperlegible-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css?v=21">
-  <link rel="stylesheet" href="/themes.css?v=24">
+  <link rel="stylesheet" href="/themes.css?v=35">
 </head>
 <body>
   <!-- Hidden SVG sprite sheet for hand-drawn UI accents & 2.5D/3D workstation tools -->
@@ -684,7 +684,31 @@
   <!-- Photorealistic 3D Blender Backdrop Stage (desktop when active preset provides scene3d) -->
   <div id="scene3d-stage" class="scene3d-stage" aria-hidden="true">
     <div id="scene3d-canvas" class="scene3d-canvas">
+      <div id="scene3d-window-world" class="alpine-window-world" aria-hidden="true">
+        <video id="alpine-video" class="alpine-video" autoplay loop muted playsinline preload="auto"></video>
+        <div id="alpine-fog-layer" class="alpine-fog-layer"></div>
+        <div id="alpine-breath-group" class="alpine-breath-group">
+          <div class="alpine-breath-plume breath-plume-a"></div>
+          <div class="alpine-breath-plume breath-plume-b"></div>
+          <div class="alpine-breath-plume breath-plume-c"></div>
+        </div>
+        <div id="alpine-snow" class="alpine-snow"></div>
+        <svg id="alpine-mask-svg" class="alpine-mask-svg" width="0" height="0" aria-hidden="true" focusable="false">
+          <defs>
+            <filter id="alpine-wipe-feather" x="-10%" y="-10%" width="120%" height="120%">
+              <feGaussianBlur stdDeviation="1.35" />
+            </filter>
+            <mask id="alpine-condensation-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="768">
+              <image id="alpine-condensation-base" x="0" y="0" width="1024" height="768" preserveAspectRatio="none" href="" />
+              <g id="alpine-mask-strokes" filter="url(#alpine-wipe-feather)"></g>
+            </mask>
+          </defs>
+        </svg>
+      </div>
       <img id="scene3d-bg" class="scene3d-bg" alt="" decoding="async">
+      <div id="scene3d-notices" class="scene3d-notices" aria-hidden="true"></div>
+      <div id="scene3d-clock" class="scene3d-clock" aria-hidden="true"></div>
+      <div id="alpine-mug-steam" class="alpine-mug-steam" aria-hidden="true"><span></span><span></span><span></span></div>
       <div id="scene3d-rest-tools" class="scene3d-rest-tools"></div>
     </div>
   </div>
@@ -2413,22 +2437,22 @@
       <g class="tool-body-group"><image data-tool-sprite="stylus" href="/assets/scenes/tablet/tool-gouache-stylus.webp?v=2" x="-58.97" y="-679.27" width="117.93" height="707.57" /></g>
     </g>
 
-    <!-- Classroom Chalkboard -->
+    <!-- Classroom Chalkboard (Blender 3D stylized Gouache + Ink sprites) -->
     <g id="actor-white-chalk" class="tool-actor" opacity="0">
-      <g class="tool-shadow-group" opacity="0.45" filter="url(#tool-shadow-blur-low)"><use href="#tool-white-chalk-shadow" /></g>
-      <g class="tool-body-group"><use href="#tool-white-chalk-3d" /></g>
+      <g class="tool-shadow-group" opacity="0.45" filter="url(#tool-shadow-blur-low)"><path fill="#0b1012" d="M 0 0 L -7.5 -10 L -8 -89 Q -8 -95 0 -95 Q 8 -95 8 -89 L 7.5 -10 Z" /></g>
+      <g class="tool-body-group"><image data-tool-sprite="white-chalk" href="/assets/scenes/chalkboard/tool-gouache-white-chalk.webp?v=3" x="-13.73" y="-95.62" width="27.45" height="102.93" /></g>
     </g>
     <g id="actor-blue-chalk" class="tool-actor" opacity="0">
-      <g class="tool-shadow-group" opacity="0.45" filter="url(#tool-shadow-blur-low)"><use href="#tool-blue-chalk-shadow" /></g>
-      <g class="tool-body-group"><use href="#tool-blue-chalk-3d" /></g>
+      <g class="tool-shadow-group" opacity="0.45" filter="url(#tool-shadow-blur-low)"><path fill="#0b1012" d="M 0 0 L -7.5 -10 L -8 -89 Q -8 -95 0 -95 Q 8 -95 8 -89 L 7.5 -10 Z" /></g>
+      <g class="tool-body-group"><image data-tool-sprite="blue-chalk" href="/assets/scenes/chalkboard/tool-gouache-blue-chalk.webp?v=3" x="-13.73" y="-95.62" width="27.45" height="102.93" /></g>
     </g>
     <g id="actor-coral-chalk" class="tool-actor" opacity="0">
-      <g class="tool-shadow-group" opacity="0.45" filter="url(#tool-shadow-blur-low)"><use href="#tool-coral-chalk-shadow" /></g>
-      <g class="tool-body-group"><use href="#tool-coral-chalk-3d" /></g>
+      <g class="tool-shadow-group" opacity="0.45" filter="url(#tool-shadow-blur-low)"><path fill="#0b1012" d="M 0 0 L -7.5 -10 L -8 -89 Q -8 -95 0 -95 Q 8 -95 8 -89 L 7.5 -10 Z" /></g>
+      <g class="tool-body-group"><image data-tool-sprite="coral-chalk" href="/assets/scenes/chalkboard/tool-gouache-coral-chalk.webp?v=3" x="-13.73" y="-95.62" width="27.45" height="102.93" /></g>
     </g>
     <g id="actor-chalk-sponge" class="tool-actor" opacity="0">
-      <g class="tool-shadow-group" opacity="0.48" filter="url(#tool-shadow-blur-low)"><use href="#tool-chalk-sponge-shadow" /></g>
-      <g class="tool-body-group"><use href="#tool-chalk-sponge-3d" /></g>
+      <g class="tool-shadow-group" opacity="0.48" filter="url(#tool-shadow-blur-low)"><rect x="-74" y="-32" width="148" height="64" rx="10" fill="#080c0d" /></g>
+      <g class="tool-body-group"><image data-tool-sprite="chalk-sponge" href="/assets/scenes/chalkboard/tool-gouache-chalk-sponge.webp?v=3" x="-85.77" y="-40.44" width="171.54" height="80.87" /></g>
     </g>
 
     <!-- Architect's Studio -->
@@ -2659,13 +2683,13 @@
       <button type="button" class="preset-dot" aria-pressed="false" aria-label="3: Biurko z tabletem"></button>
       <button type="button" class="preset-dot" aria-pressed="false" aria-label="4: Klasa — tablica i kreda"></button>
       <button type="button" class="preset-dot" aria-pressed="false" aria-label="5: Pracownia architekta"></button>
-      <button type="button" class="preset-dot" aria-pressed="false" aria-label="6: Przytulne biurko"></button>
+      <button type="button" class="preset-dot" aria-pressed="false" aria-label="6: Alpejski pociąg zimą"></button>
     </div>
 
     <button id="preset-apply" class="preset-apply" type="button">Aktywny zestaw</button>
   </section>
 
-  <script src="/presets.js?v=23" defer></script>
-  <script src="/app.js?v=22" defer></script>
+  <script src="/presets.js?v=35" defer></script>
+  <script src="/app.js?v=29" defer></script>
 </body>
 </html>

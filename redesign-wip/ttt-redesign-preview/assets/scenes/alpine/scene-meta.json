@@ -1,0 +1,75 @@
+{
+  "id": "alpine",
+  "width": 2560,
+  "height": 1500,
+  "safeBox": {
+    "uMin": 0.015,
+    "uMax": 0.985,
+    "vMin": 0.02,
+    "vMax": 0.98
+  },
+  "leftPane": {
+    "logicalWidth": 420,
+    "logicalHeight": 540,
+    "corners": [
+      [
+        0.018,
+        0.028
+      ],
+      [
+        0.238,
+        0.028
+      ],
+      [
+        0.238,
+        0.511
+      ],
+      [
+        0.018,
+        0.511
+      ]
+    ]
+  },
+  "rightPane": {
+    "logicalWidth": 480,
+    "logicalHeight": 500,
+    "corners": [
+      [
+        0.565162,
+        0.293268
+      ],
+      [
+        0.895213,
+        0.072859
+      ],
+      [
+        0.879068,
+        0.869419
+      ],
+      [
+        0.564017,
+        0.632057
+      ]
+    ]
+  },
+  "window": {
+    "u0": 0.39,
+    "v0": 0.0,
+    "u1": 1.0,
+    "v1": 1.0,
+    "radiusPx": 0,
+    "videoLight": "/assets/scenes/alpine/alpine-loop-light.mp4?v=1",
+    "videoDark": "/assets/scenes/alpine/alpine-loop-dark.mp4?v=1",
+    "posterLight": "/assets/scenes/alpine/alpine-poster-light.webp?v=1",
+    "posterDark": "/assets/scenes/alpine/alpine-poster-dark.webp?v=1",
+    "condensationMap": "/assets/scenes/alpine/condensation-patch.webp?v=4",
+    "breathCloud1": "/assets/scenes/alpine/breath-cloud-1.webp?v=2",
+    "breathCloud2": "/assets/scenes/alpine/breath-cloud-2.webp?v=2"
+  },
+  "mugSteam": {
+    "u": 0.376976,
+    "v": 0.77079
+  },
+  "notices": [],
+  "tools": {}
+}

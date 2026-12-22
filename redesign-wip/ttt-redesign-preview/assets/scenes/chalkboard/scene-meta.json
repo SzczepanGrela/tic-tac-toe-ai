@@ -1,0 +1,214 @@
+{
+  "id": "chalkboard",
+  "width": 2560,
+  "height": 1500,
+  "safeBox": {
+    "uMin": 0.03,
+    "uMax": 0.97,
+    "vMin": 0.03,
+    "vMax": 0.97
+  },
+  "leftPane": {
+    "logicalWidth": 490,
+    "logicalHeight": 680,
+    "corners": [
+      [
+        0.23185,
+        0.150074
+      ],
+      [
+        0.491442,
+        0.150074
+      ],
+      [
+        0.491442,
+        0.764727
+      ],
+      [
+        0.23185,
+        0.764727
+      ]
+    ]
+  },
+  "rightPane": {
+    "logicalWidth": 490,
+    "logicalHeight": 680,
+    "corners": [
+      [
+        0.508558,
+        0.150074
+      ],
+      [
+        0.76815,
+        0.150074
+      ],
+      [
+        0.76815,
+        0.764727
+      ],
+      [
+        0.508558,
+        0.764727
+      ]
+    ]
+  },
+  "clock": {
+    "centerU": 0.901685,
+    "centerV": 0.36712,
+    "rxPx": 115.97,
+    "ryPx": 115.97,
+    "mode": "utc"
+  },
+  "notices": [
+    {
+      "id": "plan",
+      "logicalWidth": 640,
+      "logicalHeight": 460,
+      "srcPl": "/assets/scenes/chalkboard/notice-plan-pl.webp?v=3",
+      "srcEn": "/assets/scenes/chalkboard/notice-plan-en.webp?v=3",
+      "corners": [
+        [
+          0.032886,
+          0.242075
+        ],
+        [
+          0.169392,
+          0.237602
+        ],
+        [
+          0.171273,
+          0.404785
+        ],
+        [
+          0.034767,
+          0.409258
+        ]
+      ]
+    },
+    {
+      "id": "wzory",
+      "logicalWidth": 520,
+      "logicalHeight": 640,
+      "srcPl": "/assets/scenes/chalkboard/notice-wzory-pl.webp?v=3",
+      "srcEn": "/assets/scenes/chalkboard/notice-wzory-en.webp?v=3",
+      "corners": [
+        [
+          0.036419,
+          0.411518
+        ],
+        [
+          0.108177,
+          0.414725
+        ],
+        [
+          0.106085,
+          0.551067
+        ],
+        [
+          0.034327,
+          0.54786
+        ]
+      ]
+    },
+    {
+      "id": "dyzurni",
+      "logicalWidth": 360,
+      "logicalHeight": 360,
+      "srcPl": "/assets/scenes/chalkboard/notice-dyzurni-pl.webp?v=3",
+      "srcEn": "/assets/scenes/chalkboard/notice-dyzurni-en.webp?v=3",
+      "corners": [
+        [
+          0.113912,
+          0.433203
+        ],
+        [
+          0.169765,
+          0.429208
+        ],
+        [
+          0.172105,
+          0.52453
+        ],
+        [
+          0.116253,
+          0.528525
+        ]
+      ]
+    },
+    {
+      "id": "chalk-box",
+      "logicalWidth": 512,
+      "logicalHeight": 256,
+      "srcPl": "/assets/scenes/chalkboard/chalk-box-pl.webp?v=3",
+      "srcEn": "/assets/scenes/chalkboard/chalk-box-en.webp?v=3",
+      "corners": [
+        [
+          0.269604,
+          0.772223
+        ],
+        [
+          0.303602,
+          0.772223
+        ],
+        [
+          0.303602,
+          0.812963
+        ],
+        [
+          0.269604,
+          0.812963
+        ]
+      ]
+    }
+  ],
+  "tools": {
+    "white-chalk": {
+      "sprite": "/assets/scenes/chalkboard/tool-gouache-white-chalk.webp?v=3",
+      "tipU": 0.421022,
+      "tipV": 0.807563,
+      "angleDeg": 88.8,
+      "spriteW": 96,
+      "spriteH": 360,
+      "displayW": 27.45,
+      "displayH": 102.93,
+      "tipAnchorX": 0.5,
+      "tipAnchorY": 0.929
+    },
+    "blue-chalk": {
+      "sprite": "/assets/scenes/chalkboard/tool-gouache-blue-chalk.webp?v=3",
+      "tipU": 0.48564,
+      "tipV": 0.807563,
+      "angleDeg": 91.0,
+      "spriteW": 96,
+      "spriteH": 360,
+      "displayW": 27.45,
+      "displayH": 102.93,
+      "tipAnchorX": 0.5,
+      "tipAnchorY": 0.929
+    },
+    "coral-chalk": {
+      "sprite": "/assets/scenes/chalkboard/tool-gouache-coral-chalk.webp?v=3",
+      "tipU": 0.550258,
+      "tipV": 0.807563,
+      "angleDeg": 89.2,
+      "spriteW": 96,
+      "spriteH": 360,
+      "displayW": 27.45,
+      "displayH": 102.93,
+      "tipAnchorX": 0.5,
+      "tipAnchorY": 0.929
+    },
+    "chalk-sponge": {
+      "sprite": "/assets/scenes/chalkboard/tool-gouache-chalk-sponge.webp?v=3",
+      "tipU": 0.668725,
+      "tipV": 0.801436,
+      "angleDeg": -0.8,
+      "spriteW": 280,
+      "spriteH": 132,
+      "displayW": 171.54,
+      "displayH": 80.87,
+      "tipAnchorX": 0.5,
+      "tipAnchorY": 0.5
+    }
+  }
+}

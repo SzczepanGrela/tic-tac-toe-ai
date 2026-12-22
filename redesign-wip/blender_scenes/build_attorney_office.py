@@ -73,7 +73,10 @@ def reset_scene():
 
     scene.render.engine = "CYCLES"
     prefs = bpy.context.preferences.addons["cycles"].preferences
-    prefs.refresh_devices()
+    prefs.compute_device_type = "HIP"
+    if hasattr(prefs, "use_hiprt"):
+        prefs.use_hiprt = True
+    prefs.get_devices()
     hip_used = False
     for dev in prefs.devices:
         if dev.type == "HIP":
@@ -82,10 +85,14 @@ def reset_scene():
         else:
             dev.use = False
     if hip_used:
-        prefs.compute_device_type = "HIP"
         scene.cycles.device = "GPU"
+        if hasattr(scene.cycles, "denoising_use_gpu"):
+            scene.cycles.denoising_use_gpu = True
+        print("Cycles GPU enabled via HIP:", [d.name for d in prefs.devices if d.use])
     else:
+        prefs.compute_device_type = "NONE"
         scene.cycles.device = "CPU"
+        print("Cycles HIP GPU not found; falling back to CPU.")
 
     scene.cycles.samples = HERO_SAMPLES
     scene.cycles.use_adaptive_sampling = True

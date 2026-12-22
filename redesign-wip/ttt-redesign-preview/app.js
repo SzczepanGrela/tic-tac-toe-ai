@@ -382,6 +382,7 @@ const O_ARCHETYPES = O_PRESETS.map(buildOrganicOPath);
 
 const boardElement = $('#board');
 const boardStageElement = $('#board-stage');
+const boardInkLayerElement = $('#board-ink-layer');
 const playPanelElement = $('#play-panel');
 const boardGridElement = $('#board-grid-svg');
 const boardStrikeElement = $('#board-strike-svg');
@@ -441,7 +442,30 @@ const spreadLeftEl = $('#spread-left');
 const spreadRightEl = $('#spread-right');
 const scene3dCanvasEl = $('#scene3d-canvas');
 const scene3dBgEl = $('#scene3d-bg');
+const scene3dNoticesEl = $('#scene3d-notices');
+const scene3dClockEl = $('#scene3d-clock');
+const scene3dWindowWorldEl = $('#scene3d-window-world');
+const alpineVideoEl = $('#alpine-video');
+const alpineMaskStrokesEl = $('#alpine-mask-strokes');
+const alpineCondensationMaskEl = $('#alpine-condensation-mask');
+const alpineCondensationBaseEl = $('#alpine-condensation-base');
+const alpineBreathGroupEl = $('#alpine-breath-group');
+const alpineSnowEl = $('#alpine-snow');
+const alpineMugSteamEl = $('#alpine-mug-steam');
 const scene3dRestToolsEl = $('#scene3d-rest-tools');
+let alpineSnowReady = false;
+let alpineBreathTimeout = null;
+let alpineBreathEndTimeout = null;
+let alpineMaskRafId = null;
+const alpineReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+document.addEventListener('visibilitychange', () => {
+  if (!alpineVideoEl || !alpineVideoEl.getAttribute('src')) return;
+  if (document.hidden || alpineReducedMotion?.matches || scene3dActive?.id !== 'alpine') {
+    alpineVideoEl.pause();
+  } else {
+    alpineVideoEl.play().catch(() => {});
+  }
+});
 const finePointerQuery = window.matchMedia?.('(pointer: fine)');
 
 /* ---------------- 3D Blender Scene Projection & Resting Tool Engine ---------------- */
@@ -452,6 +476,97 @@ const scene3dPreloaded = new Map();
 let scene3dActive = null;
 let scene3dBgSwapToken = 0;
 let sceneStyle = 'gouache';
+let scene3dClockTimer = null;
+let scene3dClockLastSec = null;
+let scene3dClockLastSecDeg = null;
+let scene3dClockKey = '';
+
+function stopScene3dClock() {
+  if (scene3dClockTimer !== null) {
+    clearInterval(scene3dClockTimer);
+    scene3dClockTimer = null;
+  }
+  scene3dClockLastSec = null;
+  scene3dClockLastSecDeg = null;
+  scene3dClockKey = '';
+  if (scene3dClockEl) scene3dClockEl.replaceChildren();
+}
+
+function updateScene3dClockHands() {
+  if (!scene3dClockEl || !scene3dClockEl.firstChild) return;
+  const now = new Date();
+  const s = now.getUTCSeconds();
+  if (s === scene3dClockLastSec) return;
+  scene3dClockLastSec = s;
+  const m = now.getUTCMinutes();
+  const h = now.getUTCHours() % 12;
+
+  const hrDeg = (h + m / 60 + s / 3600) * 30;
+  const minDeg = (m + s / 60) * 6;
+  const targetSecDeg = s * 6;
+  if (scene3dClockLastSecDeg === null) {
+    scene3dClockLastSecDeg = targetSecDeg;
+  } else {
+    const mod = ((scene3dClockLastSecDeg % 360) + 360) % 360;
+    let delta = targetSecDeg - mod;
+    if (delta < 0) delta += 360;
+    scene3dClockLastSecDeg += delta;
+  }
+
+  const hrEl = scene3dClockEl.querySelector('#clock-hand-hour');
+  const minEl = scene3dClockEl.querySelector('#clock-hand-minute');
+  const secEl = scene3dClockEl.querySelector('#clock-hand-second');
+  if (hrEl) hrEl.setAttribute('transform', `rotate(${hrDeg.toFixed(2)} 100 100)`);
+  if (minEl) minEl.setAttribute('transform', `rotate(${minDeg.toFixed(2)} 100 100)`);
+  if (secEl) secEl.style.transform = `rotate(${scene3dClockLastSecDeg.toFixed(1)}deg)`;
+}
+
+function syncScene3dClock(meta) {
+  if (!scene3dClockEl || !meta?.clock) {
+    stopScene3dClock();
+    return;
+  }
+  const { centerU, centerV, rxPx, ryPx } = meta.clock;
+  const cx = centerU * meta.width;
+  const cy = centerV * meta.height;
+  scene3dClockEl.style.left = `${(cx - rxPx).toFixed(2)}px`;
+  scene3dClockEl.style.top = `${(cy - ryPx).toFixed(2)}px`;
+  scene3dClockEl.style.width = `${(rxPx * 2).toFixed(2)}px`;
+  scene3dClockEl.style.height = `${(ryPx * 2).toFixed(2)}px`;
+
+  const key = `${meta.id}:${centerU}:${centerV}:${rxPx}:${ryPx}`;
+  if (scene3dClockKey !== key) {
+    scene3dClockKey = key;
+    scene3dClockLastSec = null;
+    scene3dClockLastSecDeg = null;
+    scene3dClockEl.innerHTML = `
+      <svg viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+        <defs>
+          <filter id="clock-hand-shadow" x="-30%" y="-30%" width="160%" height="160%">
+            <feDropShadow dx="1.5" dy="2.2" stdDeviation="1.6" flood-color="#0b1014" flood-opacity="0.34" />
+          </filter>
+        </defs>
+        <g filter="url(#clock-hand-shadow)">
+          <g id="clock-hand-hour" transform="rotate(0 100 100)">
+            <path d="M 96.2 106 L 97.6 56 L 100 50 L 102.4 56 L 103.8 106 Z" fill="#1b2024" />
+          </g>
+          <g id="clock-hand-minute" transform="rotate(0 100 100)">
+            <path d="M 97.2 110 L 98.3 32 L 100 25 L 101.7 32 L 102.8 110 Z" fill="#1f252a" />
+          </g>
+          <g id="clock-hand-second" class="clock-hand-sec" style="transform-origin: 100px 100px;">
+            <line x1="100" y1="122" x2="100" y2="21" stroke="#b93228" stroke-width="2.4" stroke-linecap="round" />
+            <circle cx="100" cy="116" r="3.6" fill="#b93228" />
+          </g>
+          <circle cx="100" cy="100" r="5.2" fill="#2b3035" />
+          <circle cx="100" cy="100" r="2.2" fill="#aeb5bc" />
+        </g>
+      </svg>`;
+  }
+  updateScene3dClockHands();
+  if (scene3dClockTimer === null) {
+    scene3dClockTimer = setInterval(updateScene3dClockHands, 250);
+  }
+}
 
 function preloadScene3dUrl(url) {
   if (!url) return null;
@@ -627,6 +742,301 @@ function applyHomography(h, x, y) {
   };
 }
 
+function syncScene3dNotices(meta) {
+  if (!scene3dNoticesEl) return;
+  const notices = meta?.notices;
+  if (!Array.isArray(notices) || notices.length === 0) {
+    scene3dNoticesEl.replaceChildren();
+    return;
+  }
+  const existing = new Map();
+  scene3dNoticesEl.querySelectorAll('.scene3d-notice').forEach(el => {
+    existing.set(el.dataset.noticeId, el);
+  });
+  const activeIds = new Set(notices.map(n => n.id));
+  for (const [id, el] of existing) {
+    if (!activeIds.has(id)) el.remove();
+  }
+  const isEn = language === 'en';
+  for (const n of notices) {
+    if (!n?.corners || n.corners.length !== 4) continue;
+    let img = existing.get(n.id);
+    if (!img) {
+      img = document.createElement('img');
+      img.className = 'scene3d-notice';
+      img.dataset.noticeId = n.id;
+      img.alt = '';
+      img.decoding = 'async';
+      scene3dNoticesEl.appendChild(img);
+    }
+    const desiredSrc = isEn ? (n.srcEn || n.srcPl) : (n.srcPl || n.srcEn);
+    if (desiredSrc && img.getAttribute('src') !== desiredSrc) {
+      img.setAttribute('src', desiredSrc);
+    }
+    const dst4 = n.corners.map(([u, v]) => [u * meta.width, v * meta.height]);
+    const mat = solveHomography(n.logicalWidth, n.logicalHeight, dst4);
+    img.style.width = `${n.logicalWidth}px`;
+    img.style.height = `${n.logicalHeight}px`;
+    img.style.transform = mat.css;
+  }
+}
+
+function preloadScene3dNotices(meta) {
+  if (!Array.isArray(meta?.notices)) return;
+  for (const n of meta.notices) {
+    if (n?.srcPl) preloadScene3dUrl(n.srcPl);
+    if (n?.srcEn) preloadScene3dUrl(n.srcEn);
+  }
+  if (meta.window) {
+    for (const key of ['farLight', 'farDark', 'midLight', 'midDark', 'nearLight', 'nearDark', 'condensationMap', 'breathCloud1', 'breathCloud2']) {
+      if (meta.window[key]) preloadScene3dUrl(meta.window[key]);
+    }
+  }
+}
+
+function buildAlpineSnowflakesOnce() {
+  if (!alpineSnowEl || alpineSnowReady) return;
+  alpineSnowReady = true;
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < 34; i++) {
+    const f = document.createElement('i');
+    f.className = 'alpine-flake';
+    const left = (i * 2.97 + (i % 5) * 3.1) % 100;
+    const isStreak = i % 3 === 0;
+    const w = isStreak ? 2.2 : 2.6 + (i % 3) * 1.0;
+    const h = isStreak ? 10.5 + (i % 4) * 3.5 : w;
+    const dur = 1.65 + (i % 6) * 0.32;
+    const delay = -((i * 0.47) % dur);
+    f.style.left = `${(left - 18).toFixed(2)}%`;
+    f.style.width = `${w.toFixed(1)}px`;
+    f.style.height = `${h.toFixed(1)}px`;
+    f.style.opacity = (0.28 + (i % 4) * 0.14).toFixed(2);
+    f.style.setProperty('--flake-dur', `${dur.toFixed(2)}s`);
+    f.style.setProperty('--flake-delay', `${delay.toFixed(2)}s`);
+    frag.appendChild(f);
+  }
+  alpineSnowEl.appendChild(frag);
+}
+
+function clearScene3dWindow() {
+  if (alpineBreathTimeout !== null) {
+    clearTimeout(alpineBreathTimeout);
+    alpineBreathTimeout = null;
+  }
+  if (alpineBreathEndTimeout !== null) {
+    clearTimeout(alpineBreathEndTimeout);
+    alpineBreathEndTimeout = null;
+  }
+  if (alpineMaskRafId !== null) {
+    cancelAnimationFrame(alpineMaskRafId);
+    alpineMaskRafId = null;
+  }
+  if (alpineMaskStrokesEl) alpineMaskStrokesEl.replaceChildren();
+  if (alpineBreathGroupEl) alpineBreathGroupEl.classList.remove('is-breathing');
+  if (scene3dWindowWorldEl) scene3dWindowWorldEl.classList.remove('is-active');
+  if (alpineMugSteamEl) alpineMugSteamEl.classList.remove('is-active');
+  if (alpineVideoEl) alpineVideoEl.pause();
+  boardInkLayerElement?.classList.remove('is-breath-fading');
+}
+
+function syncScene3dWindow(meta) {
+  if (!scene3dWindowWorldEl || !meta?.window) {
+    clearScene3dWindow();
+    return null;
+  }
+  const win = meta.window;
+  const hasVideo = Boolean(win.videoLight || win.videoDark);
+  const bleed = hasVideo ? 0 : 18;
+  const x0 = Math.max(0, Math.floor(win.u0 * meta.width) - bleed);
+  const y0 = Math.max(0, Math.floor(win.v0 * meta.height) - bleed);
+  const x1 = Math.min(meta.width, Math.ceil(win.u1 * meta.width) + bleed);
+  const y1 = Math.min(meta.height, Math.ceil(win.v1 * meta.height) + bleed);
+  const winW = Math.max(1, x1 - x0);
+  const winH = Math.max(1, y1 - y0);
+
+  scene3dWindowWorldEl.style.left = `${x0}px`;
+  scene3dWindowWorldEl.style.top = `${y0}px`;
+  scene3dWindowWorldEl.style.width = `${winW}px`;
+  scene3dWindowWorldEl.style.height = `${winH}px`;
+  scene3dWindowWorldEl.style.borderRadius = hasVideo ? '0px' : `${Math.round(win.radiusPx || 48)}px`;
+
+  const isDark = theme === 'dark';
+  if (alpineVideoEl && hasVideo) {
+    const posterUrl = isDark ? (win.posterDark || win.posterLight) : (win.posterLight || win.posterDark);
+    const videoUrl = isDark ? (win.videoDark || win.videoLight) : (win.videoLight || win.videoDark);
+    if (posterUrl && alpineVideoEl.getAttribute('poster') !== posterUrl) {
+      alpineVideoEl.setAttribute('poster', posterUrl);
+    }
+    if (videoUrl && alpineVideoEl.getAttribute('src') !== videoUrl) {
+      alpineVideoEl.setAttribute('src', videoUrl);
+      alpineVideoEl.load();
+    }
+    if (alpineReducedMotion?.matches || document.hidden) {
+      alpineVideoEl.pause();
+    } else {
+      alpineVideoEl.play().catch(() => {});
+    }
+  }
+  if (win.breathCloud1) scene3dWindowWorldEl.style.setProperty('--alpine-breath-1', `url("${win.breathCloud1}")`);
+  if (win.breathCloud2) scene3dWindowWorldEl.style.setProperty('--alpine-breath-2', `url("${win.breathCloud2}")`);
+
+  // Match SVG condensation mask strictly to #scene3d-window-world local pixel box!
+  if (alpineCondensationMaskEl) {
+    alpineCondensationMaskEl.setAttribute('width', String(winW));
+    alpineCondensationMaskEl.setAttribute('height', String(winH));
+  }
+  if (alpineCondensationBaseEl && win.condensationMap) {
+    if (alpineCondensationBaseEl.getAttribute('href') !== win.condensationMap) {
+      alpineCondensationBaseEl.setAttribute('href', win.condensationMap);
+    }
+    alpineCondensationBaseEl.setAttribute('width', String(winW));
+    alpineCondensationBaseEl.setAttribute('height', String(winH));
+  }
+
+  scene3dWindowWorldEl.classList.add('is-active');
+  buildAlpineSnowflakesOnce();
+
+  if (alpineMugSteamEl && meta.mugSteam) {
+    alpineMugSteamEl.style.left = `${(meta.mugSteam.u * meta.width).toFixed(1)}px`;
+    alpineMugSteamEl.style.top = `${(meta.mugSteam.v * meta.height).toFixed(1)}px`;
+    alpineMugSteamEl.classList.add('is-active');
+  }
+  return { x0, y0, w: winW, h: winH };
+}
+
+function applyHomography(h, x, y) {
+  const denom = h[6] * x + h[7] * y + h[8] || 1e-12;
+  return [(h[0] * x + h[1] * y + h[2]) / denom, (h[3] * x + h[4] * y + h[5]) / denom];
+}
+
+function offsetWithinAncestor(el, ancestor) {
+  let x = 0;
+  let y = 0;
+  let cur = el;
+  while (cur && cur !== ancestor) {
+    x += cur.offsetLeft || 0;
+    y += cur.offsetTop || 0;
+    cur = cur.offsetParent;
+  }
+  return { x, y };
+}
+
+function samplePathIntoWindowMask(srcPath, toLogicalFn, widthPx, outGroup, projFn, steps = 26) {
+  if (!srcPath || !srcPath.getTotalLength) return;
+  const totalLen = srcPath.getTotalLength();
+  if (!(totalLen > 0.5)) return;
+  const pathLenAttr = Number(srcPath.getAttribute('pathLength') || '100');
+  const rawDash = srcPath.style.strokeDashoffset;
+  let drawnFrac = 1;
+  if (rawDash && rawDash !== '0' && rawDash !== '0px') {
+    const off = Number(String(rawDash).replace('px', ''));
+    if (Number.isFinite(off)) {
+      drawnFrac = Math.max(0, Math.min(1, 1 - off / (pathLenAttr + 2)));
+    }
+  }
+  if (drawnFrac <= 0.015) return;
+
+  const endLen = totalLen * drawnFrac;
+  const segs = Math.max(4, Math.round(steps * drawnFrac));
+  let dStr = '';
+  for (let i = 0; i <= segs; i++) {
+    const pt = srcPath.getPointAtLength((i / segs) * endLen);
+    const [lx, ly] = toLogicalFn(pt.x, pt.y);
+    const [wx, wy] = projFn(lx, ly);
+    dStr += (i === 0 ? 'M ' : ' L ') + wx.toFixed(1) + ' ' + wy.toFixed(1);
+  }
+  const mp = document.createElementNS(SVG_NS, 'path');
+  mp.setAttribute('d', dStr);
+  mp.setAttribute('fill', 'none');
+  mp.setAttribute('stroke', 'black');
+  mp.setAttribute('stroke-width', widthPx.toFixed(1));
+  mp.setAttribute('stroke-linecap', 'round');
+  mp.setAttribute('stroke-linejoin', 'round');
+  outGroup.appendChild(mp);
+}
+
+function syncAlpineCondensationMask() {
+  if (!alpineMaskStrokesEl) return;
+  if (!scene3dActive || scene3dActive.id !== 'alpine' || !scene3dActive.H_right || !scene3dActive.windowBox || !spreadRightEl || !boardElement) {
+    if (alpineMaskStrokesEl.childNodes.length) alpineMaskStrokesEl.replaceChildren();
+    return;
+  }
+  const { H_right, canvasX, canvasY, scale, windowBox } = scene3dActive;
+  if (scale <= 0) return;
+  const projFn = (lx, ly) => {
+    const [vx, vy] = applyHomography(H_right, lx, ly);
+    return [
+      (vx - canvasX) / scale - windowBox.x0,
+      (vy - canvasY) / scale - windowBox.y0,
+    ];
+  };
+
+  const bOff = offsetWithinAncestor(boardElement, spreadRightEl);
+  const bW = boardElement.offsetWidth || 300;
+  const bH = boardElement.offsetHeight || 300;
+  const gridToLogical = (sx, sy) => [bOff.x + (sx / 300) * bW, bOff.y + (sy / 300) * bH];
+  // Scale factor converting viewBox strokes into #scene3d-window-world pixels (~average local px/logical)
+  const [pA0, pA1] = projFn(bOff.x, bOff.y);
+  const [pB0, pB1] = projFn(bOff.x + bW, bOff.y + bH);
+  const boardWinDiag = Math.hypot(pB0 - pA0, pB1 - pA1);
+  const pxPerGridUnit = boardWinDiag / Math.hypot(300, 300);
+
+  const frag = document.createDocumentFragment();
+  if (boardGridElement) {
+    boardGridElement.querySelectorAll('path').forEach(p => {
+      const sw = Number(p.getAttribute('stroke-width') || 6.0);
+      samplePathIntoWindowMask(p, gridToLogical, sw * pxPerGridUnit * 2.35, frag, projFn, 20);
+    });
+  }
+
+  for (const st of cellStates) {
+    if (!st.svgElement || !st.svgElement.isConnected || !st.button) continue;
+    const cOff = offsetWithinAncestor(st.button, spreadRightEl);
+    const cW = st.button.offsetWidth || 100;
+    const cH = st.button.offsetHeight || 100;
+    const mW = cW * 0.86;
+    const mH = cH * 0.86;
+    const mOx = cOff.x + (cW - mW) * 0.5;
+    const mOy = cOff.y + (cH - mH) * 0.5;
+    const pxPerCellUnit = (pxPerGridUnit * (300 / Math.max(1, bW))) * (mW / 100);
+
+    const gEl = st.svgElement.querySelector('g');
+    const ctm = gEl?.transform?.baseVal?.consolidate?.()?.matrix || null;
+    const cellToLogical = (sx, sy) => {
+      let x = sx;
+      let y = sy;
+      if (ctm) {
+        x = ctm.a * sx + ctm.c * sy + ctm.e;
+        y = ctm.b * sx + ctm.d * sy + ctm.f;
+      }
+      return [mOx + (x / 100) * mW, mOy + (y / 100) * mH];
+    };
+
+    st.svgElement.querySelectorAll('path.mark-stroke').forEach(p => {
+      const sw = Number(p.getAttribute('stroke-width') || 10.0);
+      samplePathIntoWindowMask(p, cellToLogical, sw * pxPerCellUnit * 1.62, frag, projFn, 28);
+    });
+  }
+
+  if (boardStrikeElement) {
+    boardStrikeElement.querySelectorAll('path.strike-stroke').forEach(p => {
+      const sw = Number(p.getAttribute('stroke-width') || 9.6);
+      samplePathIntoWindowMask(p, gridToLogical, sw * pxPerGridUnit * 1.90, frag, projFn, 24);
+    });
+  }
+
+  alpineMaskStrokesEl.replaceChildren(frag);
+}
+
+function scheduleAlpineMaskSync() {
+  if (!scene3dActive || scene3dActive.id !== 'alpine') return;
+  if (alpineMaskRafId !== null) return;
+  alpineMaskRafId = requestAnimationFrame(() => {
+    alpineMaskRafId = null;
+    syncAlpineCondensationMask();
+  });
+}
+
 function ensureScene3dMeta(cfg) {
   const metaUrl = getActiveScene3dMetaUrl(cfg);
   if (!cfg?.id || !metaUrl) return;
@@ -640,6 +1050,7 @@ function ensureScene3dMeta(cfg) {
     .then(meta => {
       scene3dMetaCache.set(metaUrl, meta);
       scene3dMetaPending.delete(metaUrl);
+      preloadScene3dNotices(meta);
       layoutScene3d();
       syncTurnMarkerHover(true);
     })
@@ -680,6 +1091,9 @@ function clearScene3dLayout() {
     scene3dCanvasEl.style.height = '';
   }
   if (scene3dRestToolsEl) scene3dRestToolsEl.replaceChildren();
+  if (scene3dNoticesEl) scene3dNoticesEl.replaceChildren();
+  clearScene3dWindow();
+  stopScene3dClock();
 }
 
 function layoutScene3d() {
@@ -723,6 +1137,9 @@ function layoutScene3d() {
     ? (styleObj?.bgDark || cfg.bgDark)
     : (styleObj?.bgLight || cfg.bgLight);
   setScene3dBgSafe(desiredBg);
+  syncScene3dNotices(meta);
+  const windowBox = syncScene3dWindow(meta);
+  syncScene3dClock(meta);
 
   document.querySelectorAll('#tool-stage image[data-tool-sprite]').forEach(imgEl => {
     const toolId = imgEl.dataset.toolSprite;
@@ -792,10 +1209,14 @@ function layoutScene3d() {
     scale,
     canvasX,
     canvasY,
+    windowBox,
     H_left: leftM.h,
     H_right: rightM.h,
     restTools,
   };
+  if (cfg.id === 'alpine') {
+    scheduleAlpineMaskSync();
+  }
 }
 
 const PRESETS_API = window.TTT_PRESETS || {
@@ -1408,10 +1829,76 @@ function traceSvgStrokeWithTool(name, svgEl, mainPath, companionPaths, durationM
   });
 }
 
+function animateStrokeNoTool(mainPath, companionPaths, durationMs, onComplete = null, tokenRef = null) {
+  if (!mainPath || prefersReducedMotion()) {
+    if (mainPath) mainPath.style.strokeDashoffset = '0';
+    companionPaths.forEach(p => { p.style.strokeDashoffset = '0'; });
+    scheduleAlpineMaskSync();
+    onComplete?.();
+    return;
+  }
+  const dashMax = Number(mainPath.getAttribute('pathLength') || '100') + 6;
+  const start = performance.now();
+  const isAlpine = scene3dActive?.id === 'alpine';
+  const step = now => {
+    if (tokenRef !== null && tokenRef !== boardTransitionId) return;
+    const raw = Math.min(1, (now - start) / durationMs);
+    const t = 0.2 * raw + 0.8 * easeInOutCubic(raw);
+    mainPath.style.strokeDashoffset = (dashMax * (1 - t)).toFixed(2);
+    const compT = Math.max(0, Math.min(1, (t - 0.06) / 0.94));
+    const compOff = (dashMax * (1 - compT)).toFixed(2);
+    for (const comp of companionPaths) comp.style.strokeDashoffset = compOff;
+    if (isAlpine) syncAlpineCondensationMask();
+    if (raw < 1) {
+      requestAnimationFrame(step);
+    } else {
+      mainPath.style.strokeDashoffset = '0';
+      for (const comp of companionPaths) comp.style.strokeDashoffset = '0';
+      if (isAlpine) syncAlpineCondensationMask();
+      onComplete?.();
+    }
+  };
+  requestAnimationFrame(step);
+}
+
 function animateGridWithPencil(size, pairs, onDone = null) {
   const gridTool = activeTools().grid;
-  const state = TOOL_ACTORS[gridTool];
-  if (!pairs.length || prefersReducedMotion() || !state?.actor) {
+  const state = gridTool ? TOOL_ACTORS[gridTool] : null;
+  if (!pairs.length || prefersReducedMotion()) {
+    boardGridElement?.classList.remove('is-drawing', 'is-tool-driven');
+    gridTransitionActive = false;
+    scheduleAlpineMaskSync();
+    onDone?.();
+    return 0;
+  }
+  if (!gridTool) {
+    // Pure finger-wipe sequential stroke reveal (no floating tool sprite)
+    gridTransitionActive = true;
+    const strokeDur = size === 3 ? 115 : size === 5 ? 62 : 34;
+    const totalEst = pairs.length * strokeDur + 60;
+    boardGridElement.classList.add('is-drawing', 'is-tool-driven');
+    for (const { main, grain } of pairs) {
+      main.style.strokeDashoffset = '106';
+      if (grain) grain.style.strokeDashoffset = '106';
+    }
+    const token = boardTransitionId;
+    let idx = 0;
+    const nextLine = () => {
+      if (token !== boardTransitionId) return;
+      if (idx >= pairs.length) {
+        boardGridElement?.classList.remove('is-drawing', 'is-tool-driven');
+        gridTransitionActive = false;
+        scheduleAlpineMaskSync();
+        onDone?.();
+        return;
+      }
+      const { main, grain } = pairs[idx++];
+      animateStrokeNoTool(main, grain ? [grain] : [], strokeDur, nextLine, token);
+    };
+    nextLine();
+    return totalEst;
+  }
+  if (!state?.actor) {
     boardGridElement?.classList.remove('is-drawing', 'is-tool-driven');
     gridTransitionActive = false;
     onDone?.();
@@ -1460,8 +1947,52 @@ function animateGridWithPencil(size, pairs, onDone = null) {
 function animateStrikeWithMarker(winner, delayMs = 0, onDone = null) {
   const tools = activeTools();
   const toolName = winner === 1 ? tools.strikeX : tools.strikeO;
-  const state = TOOL_ACTORS[toolName];
-  if (!boardStrikeElement || prefersReducedMotion() || !state?.actor) {
+  const state = toolName ? TOOL_ACTORS[toolName] : null;
+  if (!boardStrikeElement || prefersReducedMotion()) {
+    boardStrikeElement?.classList.remove('is-drawing', 'is-tool-driven');
+    strikeInFlight = false;
+    scheduleAlpineMaskSync();
+    onDone?.();
+    return;
+  }
+  if (!toolName) {
+    const allPaths = Array.from(boardStrikeElement.querySelectorAll('path'));
+    const mainPath = boardStrikeElement.querySelector('.strike-stroke') || allPaths[0];
+    if (!mainPath) {
+      strikeInFlight = false;
+      onDone?.();
+      return;
+    }
+    const companions = allPaths.filter(p => p !== mainPath);
+    boardStrikeElement.classList.add('is-drawing', 'is-tool-driven');
+    for (const p of allPaths) p.style.strokeDashoffset = '106';
+    strikeInFlight = true;
+    const token = boardTransitionId;
+    const run = () => {
+      if (token !== boardTransitionId || !boardStrikeElement.contains(mainPath)) {
+        strikeInFlight = false;
+        onDone?.();
+        return;
+      }
+      animateStrokeNoTool(mainPath, companions, 260, () => {
+        if (token !== boardTransitionId) {
+          strikeInFlight = false;
+          return;
+        }
+        boardStrikeElement.classList.remove('is-drawing', 'is-tool-driven');
+        strikeInFlight = false;
+        scheduleAlpineMaskSync();
+        onDone?.();
+      }, token);
+    };
+    if (delayMs > 0) {
+      strikeDrawTimeout = setTimeout(() => { strikeDrawTimeout = null; run(); }, delayMs);
+    } else {
+      run();
+    }
+    return;
+  }
+  if (!state?.actor) {
     boardStrikeElement?.classList.remove('is-drawing', 'is-tool-driven');
     strikeInFlight = false;
     onDone?.();
@@ -1548,8 +2079,43 @@ function animateMarkWithMarker(prefix, svgEl, speedFactor = 1, options = {}) {
   const { keepHoverForStrike = false, onDone = null } = options;
   const tools = activeTools();
   const name = prefix === 'x' ? tools.x : tools.o;
-  const state = TOOL_ACTORS[name];
-  if (!state?.actor || !svgEl || prefersReducedMotion()) {
+  const state = name ? TOOL_ACTORS[name] : null;
+  if (!svgEl || prefersReducedMotion()) {
+    svgEl?.classList.remove('is-drawing', 'is-tool-driven');
+    scheduleAlpineMaskSync();
+    onDone?.();
+    return;
+  }
+  if (!name) {
+    const strokes = Array.from(svgEl.querySelectorAll('.mark-stroke'));
+    const grains = Array.from(svgEl.querySelectorAll('.mark-grain'));
+    if (!strokes.length) {
+      svgEl.classList.remove('is-drawing', 'is-tool-driven');
+      onDone?.();
+      return;
+    }
+    svgEl.classList.add('is-tool-driven');
+    for (const p of [...strokes, ...grains]) p.style.strokeDashoffset = '106';
+    const token = boardTransitionId;
+    let sIdx = 0;
+    const nextStroke = () => {
+      if (token !== boardTransitionId) return;
+      if (!svgEl.isConnected || sIdx >= strokes.length) {
+        svgEl.classList.remove('is-drawing', 'is-tool-driven');
+        scheduleAlpineMaskSync();
+        onDone?.();
+        return;
+      }
+      const main = strokes[sIdx];
+      const grain = grains[sIdx] ? [grains[sIdx]] : [];
+      const dur = Math.max(75, Math.round((prefix === 'x' ? 128 : 220) * speedFactor));
+      sIdx++;
+      animateStrokeNoTool(main, grain, dur, nextStroke, token);
+    };
+    nextStroke();
+    return;
+  }
+  if (!state?.actor) {
     svgEl?.classList.remove('is-drawing', 'is-tool-driven');
     onDone?.();
     return;
@@ -1704,6 +2270,11 @@ function generateMarkSpec(prefix, boardSize = activeRules.boardSize) {
     opMax = 0.90;
     grainOpMin = 0.20;
     grainOpMax = 0.28;
+  } else if (markStyle === 'frost') {
+    widthMin = 9.4;
+    widthMax = 11.2;
+    opMin = 0.92;
+    opMax = 0.96;
   }
 
   const strokeWidth = (randBetween(widthMin, widthMax) + sizeBoost).toFixed(1);
@@ -1712,16 +2283,17 @@ function generateMarkSpec(prefix, boardSize = activeRules.boardSize) {
   const grainOpacity = randBetween(grainOpMin, grainOpMax).toFixed(2);
   const gdx = randBetween(-1.5, 1.5).toFixed(1);
   const gdy = randBetween(-1.4, 1.4).toFixed(1);
+  const skipGrain = isDigital || markStyle === 'frost';
 
   if (prefix === 'x') {
     const [d1, d2] = X_ARCHETYPES[archetypeIdx];
     const strokeWidth2 = (randBetween(widthMin, widthMax) + sizeBoost).toFixed(1);
     const paths = [{cls: 'mark-stroke mark-stroke-1', d: d1, width: strokeWidth, opacity}];
-    if (!isDigital) {
+    if (!skipGrain) {
       paths.push({cls: 'mark-grain mark-grain-1', d: d1, width: grainWidth, opacity: grainOpacity, grain: true});
     }
     paths.push({cls: 'mark-stroke mark-stroke-2', d: d2, width: strokeWidth2, opacity});
-    if (!isDigital) {
+    if (!skipGrain) {
       paths.push({cls: 'mark-grain mark-grain-2', d: d2, width: grainWidth, opacity: grainOpacity, grain: true});
     }
     return {
@@ -1734,7 +2306,7 @@ function generateMarkSpec(prefix, boardSize = activeRules.boardSize) {
 
   const d = O_ARCHETYPES[archetypeIdx];
   const paths = [{cls: 'mark-stroke mark-stroke-1', d, width: strokeWidth, opacity}];
-  if (!isDigital) {
+  if (!skipGrain) {
     paths.push({cls: 'mark-grain mark-grain-1', d, width: grainWidth, opacity: grainOpacity, grain: true});
   }
   return {
@@ -1792,14 +2364,18 @@ function renderHandDrawnGrid(size, animate = false, onDone = null) {
   const edgeMax = size === 3 ? 13 : size === 5 ? 7 : 4;
   const tiltAmp = size === 3 ? 2.8 : size === 5 ? 1.6 : 0.85;
   const bowAmp = size === 3 ? 2.7 : size === 5 ? 1.5 : 0.8;
-  const widthMin = gridStyle === 'chalk'
-    ? (size === 3 ? 2.8 : size === 5 ? 2.15 : 1.5)
-    : (size === 3 ? 2.2 : size === 5 ? 1.7 : 1.15);
-  const widthMax = gridStyle === 'chalk'
-    ? (size === 3 ? 3.4 : size === 5 ? 2.6 : 1.85)
-    : (size === 3 ? 2.8 : size === 5 ? 2.15 : 1.45);
-  const opMin = gridStyle === 'chalk' ? 0.72 : (size === 3 ? 0.68 : size === 5 ? 0.60 : 0.52);
-  const opMax = gridStyle === 'chalk' ? 0.84 : (size === 3 ? 0.78 : size === 5 ? 0.70 : 0.62);
+  const widthMin = gridStyle === 'frost'
+    ? (size === 3 ? 5.4 : size === 5 ? 3.8 : 2.6)
+    : gridStyle === 'chalk'
+      ? (size === 3 ? 2.8 : size === 5 ? 2.15 : 1.5)
+      : (size === 3 ? 2.2 : size === 5 ? 1.7 : 1.15);
+  const widthMax = gridStyle === 'frost'
+    ? (size === 3 ? 6.8 : size === 5 ? 4.8 : 3.2)
+    : gridStyle === 'chalk'
+      ? (size === 3 ? 3.4 : size === 5 ? 2.6 : 1.85)
+      : (size === 3 ? 2.8 : size === 5 ? 2.15 : 1.45);
+  const opMin = gridStyle === 'frost' ? 0.80 : gridStyle === 'chalk' ? 0.72 : (size === 3 ? 0.68 : size === 5 ? 0.60 : 0.52);
+  const opMax = gridStyle === 'frost' ? 0.90 : gridStyle === 'chalk' ? 0.84 : (size === 3 ? 0.78 : size === 5 ? 0.70 : 0.62);
   const showGrain = (gridStyle === 'pencil' || gridStyle === 'chalk') && size <= 5;
   const lineDur = size === 3 ? 160 : size === 5 ? 130 : 110;
   const lineStep = size === 3 ? 70 : size === 5 ? 30 : 16;
@@ -1891,6 +2467,7 @@ function renderHandDrawnGrid(size, animate = false, onDone = null) {
   }
   boardGridElement.classList.remove('is-drawing', 'is-tool-driven');
   gridTransitionActive = false;
+  scheduleAlpineMaskSync();
   onDone?.();
   return 0;
 }
@@ -2074,6 +2651,16 @@ function cancelBoardTransition() {
     cancelAnimationFrame(eraseRafId);
     eraseRafId = null;
   }
+  if (alpineBreathTimeout !== null) {
+    clearTimeout(alpineBreathTimeout);
+    alpineBreathTimeout = null;
+  }
+  if (alpineBreathEndTimeout !== null) {
+    clearTimeout(alpineBreathEndTimeout);
+    alpineBreathEndTimeout = null;
+  }
+  alpineBreathGroupEl?.classList.remove('is-breathing');
+  boardInkLayerElement?.classList.remove('is-breath-fading');
   if (gridDrawTimeout) {
     clearTimeout(gridDrawTimeout);
     gridDrawTimeout = null;
@@ -2283,11 +2870,16 @@ function buildStrikeSpec(line, size, style) {
   const grainD = `M ${pt(-ovStart * 1.05, sN - 1.3 * scale)} Q ${pt(len / 2, midN + 1.2 * scale)} ${pt(len + ovEnd * 1.04, eN - 1.2 * scale)}`;
 
   const isDigital = activePreset().markStyle === 'digital';
+  const isFrost = activePreset().markStyle === 'frost';
+  if (isFrost) {
+    hw = size === 3 ? 17.5 : size === 5 ? 13.0 : 9.0;
+    w = size === 3 ? 9.6 : size === 5 ? 7.0 : 4.8;
+  }
   const result = [
-    {cls: 'strike-halo', d: mainD, width: hw, opacity: 0.97, linecap: 'round'},
+    {cls: 'strike-halo', d: mainD, width: hw, opacity: isFrost ? 0.55 : 0.97, linecap: 'round'},
     {cls: 'strike-stroke', d: mainD, width: w, opacity: isDigital ? 0.95 : 0.96, linecap: 'round'},
   ];
-  if (!isDigital) {
+  if (!isDigital && !isFrost) {
     result.push({cls: 'strike-grain', d: grainD, width: w * 0.48, opacity: 0.24, linecap: 'round'});
   }
   return result;
@@ -2557,6 +3149,7 @@ function render(animateNewMarks = true, animateStrike = animateNewMarks, instant
   if (focusedCell && cellStates[rovingCellIndex]) {
     cellStates[rovingCellIndex].button.focus({preventScroll: true});
   }
+  scheduleAlpineMaskSync();
 
   let note;
   if (mode === 'ai') note = t('playsAs', {x: agentName($('#x-agent').value), o: agentName($('#o-agent').value)});
@@ -3011,8 +3604,82 @@ function startNewGameWithErase(onReady) {
   const eraseTool = preset.tools.erase;
   const activeErasePattern = preset.erasePattern || erasePattern;
   const activeEraserStyle = preset.eraserStyle || document.documentElement.dataset.eraserStyle || 'school-classic';
-  const eraserState = TOOL_ACTORS[eraseTool];
   const reducedMotion = prefersReducedMotion();
+
+  if (activeEraserStyle === 'breath-fog') {
+    if (reducedMotion || renderedBoardSize <= 0) {
+      resetBoard(false, true, false);
+      scheduleAlpineMaskSync();
+      onReady();
+      return;
+    }
+    const token = ++boardTransitionId;
+    busy = true;
+    finished = true;
+    gridTransitionActive = true;
+    isDrawResult = false;
+    drawKey = null;
+    playPanelElement?.classList.remove('is-draw', 'is-win');
+    drawEmblemElement?.classList.add('hidden');
+    drawStampElement?.classList.add('hidden');
+    drawStampElement?.classList.remove('is-drawing');
+    drawArrowElement?.classList.add('hidden');
+    drawArrowElement?.classList.remove('is-drawing');
+
+    if (alpineBreathGroupEl) {
+      alpineBreathGroupEl.classList.remove('is-breathing');
+      void alpineBreathGroupEl.offsetWidth;
+      alpineBreathGroupEl.classList.add('is-breathing');
+    }
+    boardInkLayerElement?.classList.add('is-breath-fading');
+
+    alpineBreathTimeout = setTimeout(() => {
+      alpineBreathTimeout = null;
+      if (token !== boardTransitionId) return;
+      activeRules = selectedRules();
+      board = Array.from({length: activeRules.boardSize}, () => Array(activeRules.boardSize).fill(0));
+      currentPlayer = 1;
+      winningLine = null;
+      rovingCellIndex = 0;
+      clearStrikeAnimation();
+      boardGridElement?.replaceChildren();
+      for (const state of cellStates) {
+        clearCellDrawTimer(state);
+        if (state.svgElement) {
+          state.svgElement.remove();
+          state.svgElement = null;
+        }
+        state.srMark.textContent = '';
+        state.value = 0;
+        delete state.button.dataset.nextMark;
+        state.button.className = 'cell';
+        state.button.setAttribute('aria-disabled', 'true');
+      }
+      renderDrawState(false);
+      if (alpineMaskStrokesEl) alpineMaskStrokesEl.replaceChildren();
+      boardInkLayerElement?.classList.remove('is-breath-fading');
+      resetArchetypeDecks();
+      const onGridDone = () => {
+        if (token !== boardTransitionId) return;
+        busy = false;
+        finished = false;
+        scheduleAlpineMaskSync();
+        onReady();
+      };
+      if (renderedBoardSize !== activeRules.boardSize || cellStates.length !== activeRules.boardSize * activeRules.boardSize) {
+        rebuildBoardGrid(activeRules.boardSize, true, onGridDone);
+      } else {
+        renderHandDrawnGrid(activeRules.boardSize, true, onGridDone);
+      }
+      alpineBreathEndTimeout = setTimeout(() => {
+        alpineBreathEndTimeout = null;
+        alpineBreathGroupEl?.classList.remove('is-breathing');
+      }, 640);
+    }, 340);
+    return;
+  }
+
+  const eraserState = eraseTool ? TOOL_ACTORS[eraseTool] : null;
   const eraserSvg = eraserGuidePathElement?.ownerSVGElement;
   if (renderedBoardSize <= 0 || reducedMotion || !eraseMaskPathElement || !eraserGuidePathElement || !eraserSvg || !eraserState?.actor) {
     resetBoard(false, true, true);
@@ -3051,9 +3718,11 @@ function startNewGameWithErase(onReady) {
   const scale = getPropScale();
   const eraseTailLen = getPencilEraserTailLen(eraseTool);
   const useTailEnd = eraseTailLen > 0;
+  const isSponge = activeEraserStyle === 'chalk-sponge';
+  const baseEraseAngle = isSponge ? 0 : 34;
   const entryTarget = useTailEnd
     ? makeTailContactPose(startScreen.x, startScreen.y, 180 + 34, 0.04, scale, eraseTailLen)
-    : { x: startScreen.x, y: startScreen.y, angle: 34, z: 0.04, scale };
+    : { x: startScreen.x, y: startScreen.y, angle: baseEraseAngle, z: 0.04, scale };
   const entryMs = useTailEnd ? 170 : 120;
   const entryArc = useTailEnd ? 0.62 : 0.55;
 
@@ -3061,7 +3730,7 @@ function startNewGameWithErase(onReady) {
     if (!ok || token !== boardTransitionId) return;
     eraserState.mode = 'erasing';
     const startTime = performance.now();
-    let currentAngle = 34;
+    let currentAngle = baseEraseAngle;
 
     const step = now => {
       if (token !== boardTransitionId) {
@@ -3104,9 +3773,11 @@ function startNewGameWithErase(onReady) {
       const xPos = pt.x + nx * jitter;
       const yPos = pt.y + ny * jitter;
 
-      const targetAngle = plan.continuous
-        ? 34 + Math.sin(raw * Math.PI * 6) * 9
-        : (plan.pattern === 'horiz-scrub' ? 42 : 34) + dir * 9 * speedFactor;
+      const targetAngle = isSponge
+        ? Math.sin(raw * Math.PI * 6) * 5 * (plan.continuous ? 1 : speedFactor)
+        : plan.continuous
+          ? 34 + Math.sin(raw * Math.PI * 6) * 9
+          : (plan.pattern === 'horiz-scrub' ? 42 : 34) + dir * 9 * speedFactor;
       currentAngle = currentAngle + (targetAngle - currentAngle) * 0.35;
 
       const scr = getScreenPoint(eraserSvg, xPos, yPos) || startScreen;
